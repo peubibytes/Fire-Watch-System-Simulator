@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FireWatch — Monitoramento Ambiental</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header id="topbar">
+  <a class="logo" href="#">
+    <span class="logo-text">Fire<span>Watch</span></span>
+  </a>
+  <div class="divider"></div>
+  <span class="badge">Monitoramento Ambiental v2.4</span>
+  <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+    <div class="status-dot"></div>
+    <span class="status-label">Sistema Ativo</span>
+    <span class="time-display" id="clock">--:--:--</span>
+  </div>
+</header>
+
+<main id="app">
+  <section id="panel-climate">
+    <div id="search-area">
+      <label>Localização / Pesquisa</label>
+      <div id="search-wrap">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Ex: Brasília, Manaus, Amazônia..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="search-btn" onclick="doSearch()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+          </svg>
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <div id="climate-content">
+      <div id="placeholder">
+        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="32" cy="32" r="28" stroke-dasharray="4 3"/>
+          <path d="M32 18v14l8 5" stroke-linecap="round"/>
+          <circle cx="32" cy="32" r="3" fill="currentColor"/>
+        </svg>
+        <p>Digite uma cidade ou região para ver os dados climáticos e focos de incêndio</p>
+      </div>
+
+      <div id="loading">
+        <div class="spinner"></div>
+        <span>Buscando dados climáticos...</span>
+      </div>
+
+      <div id="error-state">
+        <div class="error-card" id="error-msg">Localização não encontrada. Tente outro nome.</div>
+      </div>
+
+      <div id="location-header">
+        <div class="loc-city" id="loc-city">—</div>
+        <div class="loc-country" id="loc-country">—</div>
+        <div class="loc-coords" id="loc-coords">lat — / lon —</div>
+      </div>
+
+      <div id="temp-hero">
+        <div class="temp-value" id="temp-val">—<span class="unit">°C</span></div>
+        <div class="temp-meta">
+          <div class="feels-like" id="feels-like">Sensação: —</div>
+          <div class="condition-badge">
+            <span class="cicon" id="cond-icon">🌡️</span>
+            <span id="cond-text">—</span>
+          </div>
+          <div class="temp-range" id="temp-range">↓ — / ↑ —</div>
+        </div>
+      </div>
+
+      <div id="stat-grid">
+        <div class="stat-card" data-type="humidity">
+          <div class="stat-label"><span class="dot"></span>Umidade</div>
+          <div class="stat-value" id="humidity-val">—<span class="stat-unit">%</span></div>
+          <div class="humidity-bar-wrap">
+            <div class="humidity-bar-bg"><div class="humidity-bar-fill" id="humidity-bar" style="width:0%"></div></div>
+          </div>
+          <div class="stat-sub" id="humidity-sub">—</div>
+        </div>
+        <div class="stat-card" data-type="wind">
+          <div class="stat-label"><span class="dot"></span>Vento</div>
+          <div class="stat-value" id="wind-val">—<span class="stat-unit"> km/h</span></div>
+          <div class="stat-sub" id="wind-dir">Direção: —</div>
+        </div>
+        <div class="stat-card" data-type="pressure">
+          <div class="stat-label"><span class="dot"></span>Pressão</div>
+          <div class="stat-value" id="pressure-val">—<span class="stat-unit"> hPa</span></div>
+          <div class="stat-sub" id="pressure-sub">—</div>
+        </div>
+        <div class="stat-card" data-type="visibility">
+          <div class="stat-label"><span class="dot"></span>Visibilidade</div>
+          <div class="stat-value" id="visibility-val">—<span class="stat-unit"> km</span></div>
+          <div class="stat-sub" id="visibility-sub">—</div>
+        </div>
+      </div>
+
+      <div id="fire-risk">
+        <div class="fire-banner">
+          <div class="fire-icon-wrap">🔥</div>
+          <div class="fire-text">
+            <strong id="fire-risk-title">Risco de Incêndio Detectado</strong>
+            <span id="fire-risk-desc">Focos ativos identificados na região. Consulte o mapa ao lado.</span>
+          </div>
+          <div class="fire-level"><span id="fire-risk-level">ALTO</span><small>NÍVEL</small></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="panel-map">
+    <div id="map"></div>
+    <div id="map-vignette"></div>
+
+    <div id="map-overlay-top">
+      <div class="map-badge"><div class="dot-live"></div>FIRMS · Focos Ativos</div>
+      <div id="fire-count-badge" style="display:none;">
+        <span class="count" id="fire-count-num">0</span>
+        <div class="label">focos<br>detectados</div>
+      </div>
+    </div>
+
+    <div id="map-legend">
+      <div class="legend-title">Intensidade do Foco</div>
+      <div class="legend-row"><div class="legend-swatch swatch-high"></div>Alta (>227°C)</div>
+      <div class="legend-row"><div class="legend-swatch swatch-med"></div>Média (107–227°C)</div>
+      <div class="legend-row"><div class="legend-swatch swatch-low"></div>Baixa (27–107°C)</div>
+      <div class="legend-row"><div class="legend-swatch swatch-normal"></div>Normal </div>
+    </div>
+
+    <div id="map-placeholder-msg">
+      <div class="mph-icon">🗺️</div>
+      <p>Pesquise uma localização para<br>carregar o mapa de focos</p>
+    </div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
